@@ -1,0 +1,17 @@
+# Compiled class files & build output
+*.class
+out/
+target/
+build/
+
+# IntelliJ IDEA user-specific files
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.idea/dictionaries
+.idea/shelf
+*.iws
+
+# OS files
+.DS_Store
+Thumbs.db

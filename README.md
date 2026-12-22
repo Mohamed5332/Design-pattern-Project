@@ -55,10 +55,42 @@ Request flow: `UserView` -> `MainController` -> `NonProfitFacade` -> `ActionInvo
    - `AssignVolunteerCommand` — assigns a volunteer to a task (undo = restore the previous volunteer).
 
 ## Placeholder classes for teammates
-`Donor`, `Volunteer`, `VolunteerTask`, `Event`, `Subject`, `Donation`, `DonationFactory`, `OnlineDonation` and `OnlineDonationFactory` are minimal placeholders so the system compiles and runs now. Replace each file with the real implementation from its owner (keep the public methods used by the commands).
+`Donor`, `Volunteer`, `VolunteerTask`, `Donation`, `DonationFactory`, `OnlineDonation` and `OnlineDonationFactory` are minimal placeholders so the system compiles and runs now. Replace each file with the real implementation from its owner (keep the public methods used by the commands).
 
 ## Running the Demo
 ```bash
 javac -encoding UTF-8 -d out src/*.java
 java -cp out MohamedGhoneemDemo
+```
+
+---
+
+# State + Observer — Event Management (Ticketing & Attendance)
+
+**Author:** Zakaria Alaa Eisa — Page 3 of the UML Class Diagram (8 classes)
+
+## Overview
+1. **State Pattern**
+   - `Event` — the context. It delegates registration and attendance rules to its current state and moves forward with `nextState()`.
+   - `EventState` — interface: `handleRegistration`, `handleAttendance`, `nextState`.
+
+   | State | Registration | Attendance | Next state |
+   |---|---|---|---|
+   | `PlannedState` | open until the event is full | not yet | `OngoingState` |
+   | `OngoingState` | closed | open | `CompletedState` |
+   | `CompletedState` | closed | closed | none |
+
+2. **Observer Pattern**
+   - `Subject` — `attach`, `detach`, `notifyObservers`. Implemented by `Event` and `Donation`.
+   - `Observer` — `update(msg)`. Implemented by `User`, so every user role can be notified.
+   - Attached users are notified by `updateEvent()`, `sendReminders()` and every state change.
+
+3. **Ticketing & Attendance**
+   - `EventRegistration` — links one user to one event; `issueTicket()`, `markAttendance()`.
+   - `Event.checkIn(ticketCode)` — checks a ticket at the door. Unknown and already used tickets are rejected.
+
+## Running the Demo
+```bash
+javac -encoding UTF-8 -d out src/*.java
+java -cp out ZakariaEisaDemo
 ```

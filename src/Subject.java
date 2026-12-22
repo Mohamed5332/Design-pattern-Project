@@ -1,7 +1,11 @@
 /**
- * Shared Team Interface (Observer Pattern — Page 3 of UML Class Diagram).
- * Placeholder so the system compiles; replace with the Event module owner's version.
- * Implemented by Donation and Event.
+ * Task Owner: Zakaria Alaa Eisa
+ * Module: Registration & Notifications (Page 3 of UML Class Diagram)
+ * Design Pattern: Observer Pattern — Subject
+ *
+ * Implemented by every class whose changes other objects want to hear about
+ * (Event and Donation). The subject only knows the Observer interface, never
+ * the concrete classes that are listening (Subject 0..* <>-- 0..* Observer : notifies).
  */
 public interface Subject {
     void attach(Observer o);

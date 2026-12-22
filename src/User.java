@@ -43,6 +43,10 @@ public abstract class User implements Observer {
         }
     }
 
+    public void removeRegistration(EventRegistration registration) {
+        registrations.remove(registration);
+    }
+
     public int getUserId()   { return userId; }
     public String getName()  { return name; }
     public String getEmail() { return email; }

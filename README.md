@@ -29,3 +29,36 @@ Open the project in **IntelliJ IDEA** and run `MohamedMagdyDemo.main()`, or via 
 javac -encoding UTF-8 -d out src/*.java
 java -cp out MohamedMagdyDemo
 ```
+
+---
+
+# Facade + Command + MVC (User Side) — System Integration
+
+**Author:** Mohamed Ghoneem — Page 1 & Page 2 of the UML Class Diagram (8 classes)
+
+## Overview
+Request flow: `UserView` -> `MainController` -> `NonProfitFacade` -> `ActionInvoker` -> `Command` -> subsystem.
+
+1. **MVC (User Side)** — Page 1
+   - `UserView` — shows the current user's dashboard (`displayDashboard()`, `showMessage()`) and sends the user's requests to the controller.
+   - `MainController` — validates requests and forwards them to the facade (`handleDonation`, `handleEventRegistration`, `handleVolunteerAssign`).
+   - Model — the domain classes (`User`, `Donor`, `Volunteer`, `Beneficiary`, `Donation`, `Event`, ...).
+
+2. **Facade Pattern** — Page 1
+   - `NonProfitFacade` — one entry point to the whole system: `processDonation`, `assignVolunteerToTask`, `registerForEvent`, `distributeResource`, `sendNotification`. Undoable actions go through its `ActionInvoker`.
+
+3. **Command Pattern** — Page 2
+   - `Command` — interface: `execute()`, `undo()`.
+   - `ActionInvoker` — runs commands, keeps `history`, `undoLastCommand()`.
+   - `MakeDonationCommand` — processes a donation (undo = refund).
+   - `RegisterEventCommand` — registers a user for an event and subscribes them to updates (undo = cancel).
+   - `AssignVolunteerCommand` — assigns a volunteer to a task (undo = restore the previous volunteer).
+
+## Placeholder classes for teammates
+`Donor`, `Volunteer`, `VolunteerTask`, `Event`, `Subject`, `Donation`, `DonationFactory`, `OnlineDonation` and `OnlineDonationFactory` are minimal placeholders so the system compiles and runs now. Replace each file with the real implementation from its owner (keep the public methods used by the commands).
+
+## Running the Demo
+```bash
+javac -encoding UTF-8 -d out src/*.java
+java -cp out MohamedGhoneemDemo
+```

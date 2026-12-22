@@ -1,60 +1,71 @@
+import java.util.Arrays;
+
 /**
  * Task Owner: Mohamed Ghoneem
  * Runnable verification & oral discussion demo.
  *
- * Demonstrates all 8 classes owned by Mohamed Ghoneem:
+ * Demonstrates the 8 classes owned by Mohamed Ghoneem (Page 1 & 2 of UML Class Diagram):
+ *   - MVC (User side): UserView, MainController
  *   - Facade Pattern : NonProfitFacade
- *   - Command Pattern: Command, SendNotificationCommand, AddNeedCommand,
- *                      DistributeResourceCommand, CommandInvoker
- *   - MVC (User side): UserController, UserView
- * and shows the facade wiring the teammates' modules together.
+ *   - Command Pattern: ActionInvoker, Command, MakeDonationCommand,
+ *                      RegisterEventCommand, AssignVolunteerCommand
+ * Flow: UserView -> MainController -> NonProfitFacade -> ActionInvoker -> Command -> subsystem.
  */
 public class MohamedGhoneemDemo {
 
     public static void main(String[] args) {
-        // MVC wiring: Model is reached through the Facade, the View only prints,
-        // the Controller turns user actions into Commands.
         NonProfitFacade facade = new NonProfitFacade();
-        UserView view = new UserView();
-        UserController controller = new UserController(facade, view, new CommandInvoker());
+        MainController controller = new MainController(facade);
 
-        view.showHeader("1. Register users (Facade -> User / Beneficiary + DB)");
-        controller.registerBeneficiary(301, "Mona Hassan", "mona.hassan@example.com", "+201012345678", "14 El-Tahrir St, Cairo");
-        controller.registerBeneficiary(302, "Tarek Mahmoud", "tarek.m@example.com", "+201198765432", "8 El-Horreya Rd, Giza");
-        controller.registerBeneficiary(301, "Duplicate", "x@example.com", "", "");
+        Donor ahmed = new Donor(101, "Ahmed Ali", "ahmed@example.com", "+201000000001", "Individual");
+        Volunteer sara = new Volunteer(201, "Sara Nabil", "sara@example.com", "+201000000002",
+                Arrays.asList("First Aid", "Logistics"), "Weekends");
+        Beneficiary mona = new Beneficiary(301, "Mona Hassan", "mona@example.com", "+201012345678", "14 El-Tahrir St, Cairo");
+        mona.updateNeeds("Winter Blankets");
 
-        view.showHeader("2. Commands: add needs");
-        controller.addNeed(301, "Monthly Food Parcel");
-        controller.addNeed(301, "School Supplies");
-        controller.addNeed(302, "Winter Blankets");
+        Event bazaar = new Event(1, "Winter Charity Bazaar", "Fundraiser", "Cairo Community Hall", 100);
+        VolunteerTask firstAidDesk = new VolunteerTask(11, "First Aid Desk", "First Aid", bazaar);
 
-        view.showHeader("3. Command: distribute a resource (Facade -> ResourceDistribution)");
-        controller.distributeResource(301, "Monthly Food Parcel", 2);
-        controller.showProfile(301);
+        UserView donorView = new UserView(ahmed, controller);
+        UserView volunteerView = new UserView(sara, controller);
 
-        view.showHeader("4. Undo the distribution, then redo it");
-        controller.undo();
-        controller.showProfile(301);
-        controller.redo();
+        section("1. Donor makes a donation (MakeDonationCommand)");
+        donorView.donate(new OnlineDonationFactory(), 250.0);
+        donorView.donate(new OnlineDonationFactory(), -5);
+        donorView.displayDashboard();
 
-        view.showHeader("5. Command: notifications on 3 channels (Facade -> Strategy / Adapter)");
-        controller.sendNotification(301, "Your food parcel is ready for pickup.", NonProfitFacade.CHANNEL_SMS);
-        controller.sendNotification(302, "Winter blankets arrive next week.", NonProfitFacade.CHANNEL_EMAIL);
-        controller.sendNotification(301, "Thanks to our donors, 50 families got food parcels this month!", NonProfitFacade.CHANNEL_SOCIAL);
-        controller.sendNotification(301, "Test", "fax");
+        section("2. Undo the donation (ActionInvoker.undoLastCommand)");
+        donorView.undo();
+        donorView.displayDashboard();
 
-        view.showHeader("6. Undo the last notification (sends a correction)");
-        controller.undo();
+        section("3. Register for an event (RegisterEventCommand)");
+        donorView.registerFor(bazaar);
+        volunteerView.registerFor(bazaar);
+        bazaar.sendReminders();
 
-        view.showHeader("7. Events and impact (Facade -> EventRegistration / ImpactEvaluation)");
-        controller.registerForEvent(302, "Winter Charity Bazaar");
-        controller.evaluateImpact(301, "Family Nutrition Program", 9, "Nutrition improved");
+        section("4. Volunteer takes a task (AssignVolunteerCommand)");
+        volunteerView.volunteerFor(firstAidDesk);
+        volunteerView.displayDashboard();
+        donorView.volunteerFor(firstAidDesk);
 
-        view.showHeader("8. Broadcast to everyone");
-        controller.broadcast("The support center is open tomorrow 9 AM - 4 PM.", NonProfitFacade.CHANNEL_SMS);
+        section("5. Undo the assignment, then undo the registration");
+        volunteerView.undo();
+        System.out.println("Task status after undo: " + firstAidDesk.getStatus());
+        volunteerView.undo();
+        System.out.println("Bazaar registrations: " + bazaar.getRegistrations().size());
 
-        view.showHeader("9. Final state");
-        controller.showAllUsers();
-        controller.showHistory();
+        section("6. Facade wires other modules: beneficiary distribution + notification");
+        facade.distributeResource(mona, "Winter Blankets", 3);
+        facade.sendNotification(ahmed, "Thanks to you, 3 blankets reached a family this week.");
+
+        section("7. Final dashboards");
+        donorView.displayDashboard();
+        volunteerView.displayDashboard();
+        new UserView(mona, controller).displayDashboard();
+    }
+
+    private static void section(String title) {
+        System.out.println();
+        System.out.println("==================== " + title + " ====================");
     }
 }

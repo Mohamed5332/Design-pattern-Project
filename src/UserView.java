@@ -1,59 +1,70 @@
-import java.util.List;
-
 /**
  * Task Owner: Mohamed Ghoneem
- * Module: User Side MVC (Page 1 of UML Class Diagram)
+ * Module: Presentation & Control (Page 1 of UML Class Diagram)
  * Design Pattern: MVC — View
  *
- * Console view for the user side. It only displays data it is given; it never
- * talks to the facade or changes the model.
+ * Console view for the logged-in user. It only displays data and sends the
+ * user's requests to MainController (UserView 1 --> 1 MainController : sends requests).
  */
 public class UserView {
+    private User currentUser;
+    private MainController controller;
 
-    public void showHeader(String title) {
-        System.out.println();
-        System.out.println("==================== " + title + " ====================");
+    public UserView(User currentUser, MainController controller) {
+        if (currentUser == null || controller == null) {
+            throw new IllegalArgumentException("User and controller are required.");
+        }
+        this.currentUser = currentUser;
+        this.controller = controller;
     }
 
-    public void showSuccess(String message) {
-        System.out.println("[OK] " + message);
+    public void displayDashboard() {
+        System.out.println("+------------------------------------------------");
+        System.out.println("| Dashboard: " + currentUser.getName() + " [" + currentUser.getRole() + "]");
+        System.out.println("| Contact  : " + currentUser.getContactInfo());
+        System.out.println("| Events   : " + currentUser.getRegistrations().size() + " registration(s)");
+        if (currentUser instanceof Donor) {
+            Donor donor = (Donor) currentUser;
+            System.out.println("| Donations: " + donor.getDonationHistory().size()
+                    + " (total $" + String.format("%.2f", donor.getTotalDonated()) + ")");
+        } else if (currentUser instanceof Volunteer) {
+            Volunteer volunteer = (Volunteer) currentUser;
+            System.out.println("| Tasks    : " + volunteer.getAssignedTasks().size()
+                    + " | Hours: " + volunteer.getTotalHours());
+        } else if (currentUser instanceof Beneficiary) {
+            Beneficiary beneficiary = (Beneficiary) currentUser;
+            System.out.println("| Needs    : " + beneficiary.getNeeds());
+        }
+        System.out.println("+------------------------------------------------");
     }
 
-    public void showError(String message) {
-        System.out.println("[ERROR] " + message);
+    public void showMessage(String msg) {
+        System.out.println("[" + currentUser.getName() + "'s screen] " + msg);
     }
 
-    public void showUser(User user) {
-        System.out.println("  #" + user.getUserId() + " " + user.getName() + " [" + user.getRole() + "]");
-        System.out.println("     Contact       : " + user.getContactInfo());
-        System.out.println("     Registrations : " + user.getRegistrations().size());
-        if (user instanceof Beneficiary) {
-            Beneficiary b = (Beneficiary) user;
-            System.out.println("     Address       : " + b.getAddress());
-            System.out.println("     Active needs  : " + b.getNeeds());
-            System.out.println("     Distributions : " + b.getDistributions().size());
-            System.out.printf("     Avg impact    : %.1f / 10%n", b.getAverageImpactScore());
+    // User actions: the view only forwards them to the controller.
+
+    public void donate(DonationFactory factory, double amount) {
+        if (currentUser instanceof Donor) {
+            controller.handleDonation((Donor) currentUser, factory, amount);
+        } else {
+            showMessage("Only donors can make donations.");
         }
     }
 
-    public void showUsers(List<User> users) {
-        if (users.isEmpty()) {
-            System.out.println("  (no users registered)");
-            return;
-        }
-        for (User user : users) {
-            showUser(user);
+    public void registerFor(Event event) {
+        controller.handleEventRegistration(currentUser, event);
+    }
+
+    public void volunteerFor(VolunteerTask task) {
+        if (currentUser instanceof Volunteer) {
+            controller.handleVolunteerAssign((Volunteer) currentUser, task);
+        } else {
+            showMessage("Only volunteers can take tasks.");
         }
     }
 
-    public void showHistory(List<String> history) {
-        System.out.println("  Action history (latest first):");
-        if (history.isEmpty()) {
-            System.out.println("    (empty)");
-            return;
-        }
-        for (int i = 0; i < history.size(); i++) {
-            System.out.println("    " + (i + 1) + ". " + history.get(i));
-        }
+    public void undo() {
+        controller.handleUndo();
     }
 }

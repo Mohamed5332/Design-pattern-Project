@@ -32,27 +32,30 @@ java -cp out MohamedMagdyDemo
 
 ---
 
-# System Integration — Facade + Command + MVC (User Side)
+# Facade + Command + MVC (User Side) — System Integration
 
-**Author:** Mohamed Ghoneem
+**Author:** Mohamed Ghoneem — Page 1 & Page 2 of the UML Class Diagram (8 classes)
 
 ## Overview
-This module connects the team's subsystems behind one entry point and drives them from a user-side MVC layer.
+Request flow: `UserView` -> `MainController` -> `NonProfitFacade` -> `ActionInvoker` -> `Command` -> subsystem.
 
-1. **Facade Pattern**
-   - `NonProfitFacade` — single entry point to users, beneficiary management (`ResourceDistribution`, `ImpactEvaluation`), the communication module (`NotificationService` with Email / SMS / `SocialMediaAdapter`), event registration and the `DatabaseConnection` Singleton. For example, `distributeResource(...)` creates the distribution, records it and marks the need as fulfilled in one call.
+1. **MVC (User Side)** — Page 1
+   - `UserView` — shows the current user's dashboard (`displayDashboard()`, `showMessage()`) and sends the user's requests to the controller.
+   - `MainController` — validates requests and forwards them to the facade (`handleDonation`, `handleEventRegistration`, `handleVolunteerAssign`).
+   - Model — the domain classes (`User`, `Donor`, `Volunteer`, `Beneficiary`, `Donation`, `Event`, ...).
 
-2. **Command Pattern** (Receiver = `NonProfitFacade`, Client = `UserController`)
-   - `Command` — interface: `execute()`, `undo()`, `getDescription()`.
-   - `SendNotificationCommand` — sends on a channel (`email` / `sms` / `social`); undo sends a correction.
-   - `AddNeedCommand` — adds a beneficiary need; undo removes it.
-   - `DistributeResourceCommand` — distributes a resource; undo records a reversal and restores the need.
-   - `CommandInvoker` — runs commands and keeps the history for undo / redo.
+2. **Facade Pattern** — Page 1
+   - `NonProfitFacade` — one entry point to the whole system: `processDonation`, `assignVolunteerToTask`, `registerForEvent`, `distributeResource`, `sendNotification`. Undoable actions go through its `ActionInvoker`.
 
-3. **MVC (User Side)**
-   - Model — the domain classes (`User`, `Beneficiary`, ...) reached through the facade.
-   - `UserView` — console view; only displays data.
-   - `UserController` — turns user actions into commands, calls the facade and updates the view.
+3. **Command Pattern** — Page 2
+   - `Command` — interface: `execute()`, `undo()`.
+   - `ActionInvoker` — runs commands, keeps `history`, `undoLastCommand()`.
+   - `MakeDonationCommand` — processes a donation (undo = refund).
+   - `RegisterEventCommand` — registers a user for an event and subscribes them to updates (undo = cancel).
+   - `AssignVolunteerCommand` — assigns a volunteer to a task (undo = restore the previous volunteer).
+
+## Placeholder classes for teammates
+`Donor`, `Volunteer`, `VolunteerTask`, `Event`, `Subject`, `Donation`, `DonationFactory`, `OnlineDonation` and `OnlineDonationFactory` are minimal placeholders so the system compiles and runs now. Replace each file with the real implementation from its owner (keep the public methods used by the commands).
 
 ## Running the Demo
 ```bash

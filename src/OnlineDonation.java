@@ -1,6 +1,9 @@
+import java.util.Locale;
+
 /**
- * Shared Team Class (Donation Module — Page 2 of UML Class Diagram).
- * Placeholder so the Command/Facade layer compiles and runs; replace with the Donation module owner's version.
+ * Author: Mahmoud Nashaat - 22P0126
+ * Module: Donation Management
+ * Design Patterns: Factory Method (Concrete Product), Decorator Pattern (Receipt Integration)
  */
 public class OnlineDonation extends Donation {
     private String transactionId;
@@ -8,14 +11,18 @@ public class OnlineDonation extends Donation {
 
     public OnlineDonation(int donationId, double amount, Donor donor, String paymentGateway) {
         super(donationId, amount, "Online", donor);
-        this.paymentGateway = paymentGateway;
+        if (paymentGateway == null || paymentGateway.isBlank()) {
+            throw new IllegalArgumentException("Payment gateway cannot be null or blank.");
+        }
+        this.paymentGateway = paymentGateway.trim();
         this.transactionId = "TXN-" + donationId;
     }
 
     @Override
     public void processDonation() {
-        System.out.println("[ONLINE DONATION] Charged $" + String.format("%.2f", amount) + " via " + paymentGateway
+        System.out.println("[ONLINE DONATION] Charged $" + String.format(Locale.ROOT, "%.2f", amount) + " via " + paymentGateway
                 + " (" + transactionId + ")");
+        generateStandardReceipt();
     }
 
     public String getTransactionId()  { return transactionId; }

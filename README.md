@@ -94,3 +94,59 @@ java -cp out MohamedGhoneemDemo
 javac -encoding UTF-8 -d out src/*.java
 java -cp out ZakariaEisaDemo
 ```
+
+---
+
+# Factory Method + Decorator — Donation Management
+
+**Author:** Mahmoud Nashaat  
+**Student ID:** 22P0126  
+**Course:** CSE336  
+**Team:** 13  
+
+## Overview
+The Donation Management Module handles donor profiles, polymorphic donation creation, donation processing, and dynamic receipt generation. It uses the **Factory Method** pattern to create different donation types without coupling callers to concrete classes, and the **Decorator** pattern to compose optional receipt features at runtime.
+
+## Factory Method Pattern
+The Factory Method pattern defines an abstract creation contract in `DonationFactory` while letting concrete subclasses decide which `Donation` product to instantiate. This keeps `UserView`, `MainController`, and `NonProfitFacade` independent of concrete payment or gift types, centralizes unique sequential donation ID generation, and makes adding future donation methods possible by introducing a new product and factory subclass without modifying existing callers.
+
+| Factory Method Role | Classes |
+|---|---|
+| Product | `Donation` |
+| Concrete Products | `OnlineDonation`, `CheckDonation`, `InKindDonation` |
+| Creator | `DonationFactory` |
+| Concrete Creators | `OnlineDonationFactory`, `CheckDonationFactory`, `InKindDonationFactory` |
+
+## Decorator Pattern
+The Decorator pattern attaches additional sections to a `Receipt` dynamically through object composition rather than subclass proliferation. Because `BasicReceipt` and every concrete decorator implement the same `Receipt` interface, decorators can be applied individually or stacked in any combination without mutating the underlying receipt object.
+
+| Decorator Role | Classes |
+|---|---|
+| Component | `Receipt` |
+| Concrete Component | `BasicReceipt` |
+| Abstract Decorator | `ReceiptDecorator` |
+| Concrete Decorators | `TaxDocumentDecorator`, `ThankYouDecorator` |
+
+## Donor Management
+`Donor` extends `User` and tracks each donor's classification (`donorType`), insertion-ordered donation history (`getDonationHistory()`), and cumulative donated amount (`getTotalDonated()`). History access returns an unmodifiable list to prevent external mutation, `addDonation()` rejects null or foreign donations and prevents duplicate entries or conflicting IDs, and `removeDonation()` recalculates the total from remaining records so undo operations stay consistent and restore exact zero when empty.
+
+## System Integration
+The module plugs directly into the shared application workflow:
+- **MVC & Facade:** `UserView.donate()` forwards requests through `MainController` to `NonProfitFacade.processDonation()`, which delegates object creation to `DonationFactory`.
+- **Command:** `MakeDonationCommand` executes `processDonation()`, updates `Donor` history, logs persistence, and supports LIFO refunds through `ActionInvoker.undoLastCommand()`.
+- **Observer:** `Donation` implements `Subject`, attaching the `Donor` (via `User implements Observer`) and safely notifying observers on receipt and refund events.
+- **DatabaseConnection (Singleton):** Database inserts and refund updates are simulated via SQL console logging in `DatabaseConnection`.
+- **Simulated Tax Data:** The tax ID (`DEMO-TAX-ID-0000`) and deductible amounts shown on generated receipts are fictional values used strictly for academic demonstration, not real-world tax calculations.
+
+## Running the Demo
+```bash
+javac -encoding UTF-8 -d out src/*.java
+java -cp out MahmoudNashaatDemo
+```
+
+## Demonstrated Scenarios
+- Initializes the MVC, Facade, and `Donor` setup and verifies an empty starting history (`$0.00`).
+- Processes an Online donation (`$100.00`), a Check donation (`$250.00`), and an In-Kind donation (`$150.00`) through `UserView.donate()` for a combined total of `$500.00`.
+- Demonstrates standalone progressive `Receipt` decoration (`BasicReceipt` -> `TaxDocumentDecorator` -> `ThankYouDecorator`) and inspects automatically generated receipts stored on each processed donation.
+- Verifies validation against negative/zero amounts, blank check numbers, blank item descriptions, and null wrapped receipts without altering donor history.
+- Executes three consecutive `UserView.undo()` operations in LIFO order (`$500.00` -> `$350.00` -> `$100.00` -> `$0.00`) with live Observer notifications and simulated refund SQL logging.

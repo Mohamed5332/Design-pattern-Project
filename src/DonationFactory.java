@@ -1,7 +1,23 @@
 /**
- * Shared Team Class (Factory Method Pattern — Page 2 of UML Class Diagram).
- * Placeholder so the Command/Facade layer compiles; replace with the Donation module owner's version.
+ * Author: Mahmoud Nashaat - 22P0126
+ * Module: Donation Management
+ * Design Pattern: Factory Method
  */
 public abstract class DonationFactory {
+    private static int nextId = 2001;
+
     public abstract Donation createDonation(double amt, Donor donor);
+
+    protected static synchronized int generateDonationId() {
+        return nextId++;
+    }
+
+    protected static void validateCreationArgs(double amt, Donor donor) {
+        if (Double.isNaN(amt) || Double.isInfinite(amt) || amt <= 0) {
+            throw new IllegalArgumentException("Donation amount must be a finite number greater than zero.");
+        }
+        if (donor == null) {
+            throw new IllegalArgumentException("Donation must have a donor.");
+        }
+    }
 }

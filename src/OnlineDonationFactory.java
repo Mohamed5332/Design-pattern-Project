@@ -1,12 +1,29 @@
 /**
- * Shared Team Class (Factory Method Pattern — Page 2 of UML Class Diagram).
- * Placeholder so the Command/Facade layer compiles and runs; replace with the Donation module owner's version.
+ * Author: Mahmoud Nashaat - 22P0126
+ * Module: Donation Management
+ * Design Pattern: Factory Method
  */
 public class OnlineDonationFactory extends DonationFactory {
-    private static int nextId = 2001;
+    private String paymentGateway;
+
+    public OnlineDonationFactory() {
+        this("PayPal");
+    }
+
+    public OnlineDonationFactory(String paymentGateway) {
+        if (paymentGateway == null || paymentGateway.isBlank()) {
+            throw new IllegalArgumentException("Payment gateway cannot be null or blank.");
+        }
+        this.paymentGateway = paymentGateway.trim();
+    }
 
     @Override
     public Donation createDonation(double amt, Donor donor) {
-        return new OnlineDonation(nextId++, amt, donor, "PayPal");
+        validateCreationArgs(amt, donor);
+        return new OnlineDonation(generateDonationId(), amt, donor, paymentGateway);
+    }
+
+    public String getPaymentGateway() {
+        return paymentGateway;
     }
 }

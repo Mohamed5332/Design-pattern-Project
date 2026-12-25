@@ -168,7 +168,7 @@ class Page:
         return f'''<section class="page">
 <div class="title">Non-Profit Organization Management System — UML Class Diagram</div>
 <div class="sub">Page {self.number} of {self.total}: {esc(self.subtitle)} &nbsp;|&nbsp; Covers {esc(self.covers)}</div>
-<div class="badge">CSE336 — Final Version</div><div class="rule"></div>
+<div class="badge">CSE336 — Part 1 &amp; Part 2</div><div class="rule"></div>
 {''.join(g)}
 <svg class="edges" width="{W}" height="{H}" viewBox="0 0 {W} {H}">{DEFS}{self.render_edges()}</svg>
 {boxes}{''.join(notes)}
@@ -192,7 +192,7 @@ LEGEND = '''<div class="legend"><b>UML Legend:</b>
 <path d="M398,8 L430,8" stroke="#3a3f47" stroke-width="1.2" marker-end="url(#arr)"/><text x="436" y="11" class="lg">Association</text>
 <path d="M498,8 L530,8" stroke="#3a3f47" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arr)"/><text x="536" y="11" class="lg">Dependency</text>
 <rect x="594" y="2" width="16" height="12" fill="#f3f4f7" stroke="#8a93a3" stroke-dasharray="3,2"/><text x="616" y="11" class="lg">Cross-Page Ref</text>
-</svg><span class="vis">Visibility: + public &nbsp;- private &nbsp;# protected &nbsp;<u>underlined</u> = static</span></div>'''
+</svg><span class="vis">Visibility: + public &nbsp;- private &nbsp;# protected</span></div>'''
 
 CSS = f'''
 @page {{ size: {W}px {H}px; margin: 0; }}

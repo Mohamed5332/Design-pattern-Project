@@ -123,8 +123,8 @@ tree(p1, ['Donor', 'Volunteer', 'Beneficiary', 'Admin'], 'User', 592, 'inherit')
 # Page 2 — Donation management & command execution
 # =====================================================================================
 p2 = Page(2, TOTAL, 'Donation Management & Command Execution',
-          'Command Pattern (with Undo), Factory Method Pattern, Decorator Pattern (Receipts & Tax Docs)')
-p2.group(30, 88, 470, 368, 'Command Execution (Command Pattern + Undo)', 'gray')
+          'Donation Module, GoF Factory Method Pattern, Decorator Pattern (Receipts & Tax Docs) & Command Pattern')
+p2.group(30, 88, 470, 368, 'Command Execution (Command Pattern)', 'gray')
 p2.group(30, 476, 470, 268, 'Receipts & Tax Documents (Decorator Pattern)', 'green')
 p2.group(512, 88, 581, 656, 'Donation Management (Factory Method Pattern)', 'blue')
 
@@ -321,18 +321,18 @@ p4.edge('depend', [(1060, 510), (1060, p4.bottom('ImpactEvaluation'))], label='r
 # Page 5 — Application entry points & database persistence
 # =====================================================================================
 p5 = Page(5, TOTAL, 'Application Entry Points & Database Persistence',
-          'System Integration (Main console run + Swing GUI), whole-system wiring & SQLite Persistence (Singleton)')
-p5.group(30, 88, 1063, 392, 'Application Entry Points (System Integration: console + GUI share the same MVC / Facade path)', 'purple')
-p5.group(30, 500, 1063, 245, 'Database Persistence (DatabaseConnection Singleton + SQLite)', 'blue')
+          'Main, Swing GUI & SQLite Database')
+p5.group(30, 88, 1063, 392, 'Application Entry Points (Main + GUI)', 'purple')
+p5.group(30, 500, 1063, 150, 'Database (Singleton + SQLite)', 'blue')
 
-p5.cls('Main', 45, 105, 245, stereo='<<console entry point>>',
+p5.cls('Main', 45, 105, 245, stereo=None,
        fields=['_- notifications : NotificationService', '_- facade : NonProfitFacade', '_- controller : MainController',
                '_- donorView : UserView', '_- adminView : AdminView'],
        methods=['_+ main(args : String[]) : void', '_- runAdminPages() : void', '_- runDonations() : void',
                 '_- runBeneficiarySupport() : void', '_- runEventAndVolunteers() : void', '_- runNotifications() : void',
                 '_- runVolunteerList() : void', '_- runReports() : void',
                 '_- createAdminController(user : User) : AdminController'])
-p5.cls('NonProfitGUI', 830, 100, 250, stereo='<<Swing view — final class>>',
+p5.cls('NonProfitGUI', 830, 100, 250, stereo=None,
        fields=['- frame : JFrame', '- facade : NonProfitFacade', '- controller : MainController',
                '- notifications : NotificationService', '- users : List<User>', '- events : List<Event>',
                '- console : JTextArea'],
@@ -348,22 +348,12 @@ for i, (name, pg) in enumerate(mid):
 ys = [100 + i * 41 + 17 for i in range(len(mid))]
 # Main -> shared bus -> each ref;  GUI -> shared bus -> each ref
 p5.edge('dline', [(290, 200), (380, 200)])
-p5.edge('dline', [(380, ys[0]), (380, ys[-1])])
+p5.edge('dline', [(380, ys[0]), (380, ys[-1])], label='uses', lpos=(350, 195))
 p5.edge('dline', [(830, 200), (740, 200)])
-p5.edge('dline', [(740, ys[0]), (740, ys[-1])])
+p5.edge('dline', [(740, ys[0]), (740, ys[-1])], label='uses', lpos=(770, 195))
 for y in ys:
     p5.edge('depend', [(380, y), (470, y)])
     p5.edge('depend', [(740, y), (650, y)])
-p5.note(300, 250, 72, ['creates', '& uses'], color='#ffffff', border='#ffffff')
-p5.note(752, 250, 72, ['creates', '& uses'], color='#ffffff', border='#ffffff')
-p5.note(45, 330, 245, [
-    'Both entry points run the SAME request path:',
-    'user screen -> UserView -> MainController',
-    '  -> NonProfitFacade -> ActionInvoker -> Command',
-    'admin screen -> AdminView -> AdminController',
-    '  -> AdminServiceProxy -> RealAdminService',
-    'Run:  java -cp "out;lib/*" Main   |   NonProfitGUI',
-], title='Request flow (MVC + Facade + Command + Proxy)')
 
 writers = [('MakeDonationCommand', 2), ('RegisterEventCommand', 2), ('DonationFactory', 2), ('NonProfitFacade', 1),
            ('LookupTable', 1), ('Event', 3), ('EventRegistration', 3), ('ResourceDistribution', 4),
@@ -376,20 +366,14 @@ for i, (name, pg) in enumerate(writers):
     p5.ref(bid, x, y, 134, pg, name=name)
     cx = x + 67
     p5.edge('dline', [(cx, y + 34), (cx, bus_y)] if row == 0 else [(cx, y), (cx, bus_y)])
-p5.edge('depend', [(112, bus_y), (790, bus_y)])
+p5.edge('depend', [(112, bus_y), (790, bus_y)], label='saves', lpos=(768, 566))
 p5.ref('DatabaseConnection', 790, 555, 140, 1)
-p5.edge('depend', [(955, 360), (955, 540), (880, 540), (880, 555)], label='getNextId / isConnected',
+p5.edge('depend', [(955, 360), (955, 540), (880, 540), (880, 555)], label='uses',
         lpos=(1010, 470))
-p5.note(960, 515, 125, ['LookupTable', 'Users', 'donations', 'resource_distributions', 'events',
-                        'event_registrations', 'impact_evaluations', '', 'schema.sql', 'lib/sqlite-jdbc-3.47.1.0.jar'],
-        title='<<database>> nonprofit.db', color='#eef3ff', border='#3366cc')
-p5.edge('assoc', [(930, 580), (960, 580)], label='JDBC', lpos=(945, 574))
-p5.note(45, 640, 700, [
-    'The ten classes above save through DatabaseConnection (executePreparedUpdate / executeQuery / getNextId).',
-    'Singleton: one shared connection for the whole app (getInstance()). New IDs continue after restarts via getNextId(table, column, start).',
-    'Undo is persisted too: MakeDonationCommand.undo() -> UPDATE donations SET status = \'REFUNDED\';  RegisterEventCommand.undo() deletes the registration.',
-    'Without lib/*.jar on the classpath the connection falls back to log mode and prints each SQL statement instead of saving it.',
-], title='Persistence notes')
+p5.note(968, 515, 117, ['LookupTable', 'Users', 'donations', 'resource_distributions', 'events',
+                        'event_registrations', 'impact_evaluations'],
+        title='nonprofit.db', color='#eef3ff', border='#3366cc')
+p5.edge('assoc', [(930, 580), (968, 580)])
 
 PAGES = [p1, p2, p3, p4, p5]
 

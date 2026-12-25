@@ -150,3 +150,27 @@ java -cp out MahmoudNashaatDemo
 - Demonstrates standalone progressive `Receipt` decoration (`BasicReceipt` -> `TaxDocumentDecorator` -> `ThankYouDecorator`) and inspects automatically generated receipts stored on each processed donation.
 - Verifies validation against negative/zero amounts, blank check numbers, blank item descriptions, and null wrapped receipts without altering donor history.
 - Executes three consecutive `UserView.undo()` operations in LIFO order (`$500.00` -> `$350.00` -> `$100.00` -> `$0.00`) with live Observer notifications and simulated refund SQL logging.
+
+---
+
+# Iterator + Template Method — Volunteers and Reports
+
+**Author:** Kareem Younis (22P0136)
+
+## Overview
+1. **Iterator Pattern**
+   - `Aggregate` / `VolunteerCollection` — stores the volunteers and creates the iterator.
+   - `Iterator` / `VolunteerIterator` — visits the volunteers one by one without exposing the list.
+
+2. **Template Method Pattern**
+   - `ReportGenerator` — the final `generateReport()` calls `fetchData()`, `formatContent()` and `exportReport()` in that order.
+   - `DonationReportGenerator`, `ImpactReportGenerator` — implement the first two steps.
+
+3. **Volunteer Management**
+   - `Volunteer`, `VolunteerTask`, `VolunteerCertificate` — tasks, logged hours and certificates.
+
+## Running the Demo
+```bash
+javac -encoding UTF-8 -d out src/*.java
+java -cp out KareemYounisDemo
+```

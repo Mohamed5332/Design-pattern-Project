@@ -1,6 +1,7 @@
 /**
- * Shared Team Class (Volunteer Module — Page 4 of UML Class Diagram).
- * Placeholder so the Command/Facade layer compiles and runs; replace with the Volunteer module owner's version.
+ * Task Owner: Kareem Younis - 22P0136
+ * Module: Volunteer Management
+ * Design Pattern: None (receiver of AssignVolunteerCommand)
  */
 public class VolunteerTask {
     private int taskId;
@@ -17,6 +18,9 @@ public class VolunteerTask {
         this.requiredSkill = requiredSkill;
         this.event = event;
         this.status = "Open";
+        if (event != null) {
+            event.addTask(this);
+        }
     }
 
     /** Assigns the task; passing null un-assigns it. */
@@ -40,8 +44,8 @@ public class VolunteerTask {
         if (assignedVolunteer == null) {
             throw new IllegalStateException("Task has no assigned volunteer.");
         }
+        assignedVolunteer.logHours(hours); // validates before anything changes
         hoursLogged += hours;
-        assignedVolunteer.logHours(hours);
     }
 
     public int getTaskId()                   { return taskId; }

@@ -13,6 +13,7 @@ public class LookupTable {
     private int lookupId;
     private String category;
     private String value;
+    private String pendingValue; // new value waiting for an authorized UPDATE
     private boolean isActive;
 
     public LookupTable(int lookupId, String category, String value) {
@@ -33,6 +34,7 @@ public class LookupTable {
                 if (entry.lookupId == lookupId)
                     throw new IllegalStateException("Lookup ID already exists: " + lookupId);
             }
+            applyPendingValue();
             entries.add(this);
         }
         DatabaseConnection.getInstance().executeQuery(
@@ -57,9 +59,7 @@ public class LookupTable {
         synchronized (entries) {
             if (!entries.contains(this) || !isActive)
                 throw new IllegalStateException("Cannot update a lookup entry that is not active.");
-            if (value == null || value.trim().isEmpty())
-                throw new IllegalArgumentException("Lookup value cannot be empty.");
-            value = value.trim();
+            applyPendingValue();
         }
         DatabaseConnection.getInstance().executeQuery(
                 "UPDATE LookupTable SET value = '" + sql(value)
@@ -77,6 +77,18 @@ public class LookupTable {
                 "UPDATE LookupTable SET isActive = FALSE WHERE lookupId = " + lookupId);
     }
 
+    /** Forgets a requested value, for example when the proxy refuses the update. */
+    public void discardChanges() {
+        pendingValue = null;
+    }
+
+    private void applyPendingValue() {
+        if (pendingValue != null) {
+            value = pendingValue;
+            pendingValue = null;
+        }
+    }
+
     private static String sql(String text) {
         return text.replace("'", "''");
     }
@@ -86,10 +98,11 @@ public class LookupTable {
     public String getValue() { return value; }
     public boolean isActive() { return isActive; }
 
+    /** Only requests the new value; it is applied when the entry is created or updated. */
     public void setValue(String value) {
         if (value == null || value.trim().isEmpty())
             throw new IllegalArgumentException("Lookup value cannot be empty.");
-        this.value = value.trim();
+        this.pendingValue = value.trim();
     }
 
     @Override

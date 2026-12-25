@@ -1,3 +1,5 @@
+import java.util.List;
+
 /**
  * Owner: Mohamed Mahdy (22P0089)
  * Module: Admin Access Control
@@ -30,8 +32,19 @@ public class AdminServiceProxy implements AdminService {
     @Override
     public void manageLookupEntry(String act, LookupTable entry) {
         if (act == null) throw new IllegalArgumentException("Action cannot be null.");
-        requireAdmin(act);
+        try {
+            requireAdmin(act);
+        } catch (IllegalStateException denied) {
+            if (entry != null) entry.discardChanges(); // a refused change must leave no trace
+            throw denied;
+        }
         realService.manageLookupEntry(act, entry);
+    }
+
+    @Override
+    public List<LookupTable> readLookupEntries(String category) {
+        requireAdmin("READ");
+        return realService.readLookupEntries(category);
     }
 
     @Override

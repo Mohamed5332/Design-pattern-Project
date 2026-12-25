@@ -22,6 +22,7 @@ public class AdminView {
         System.out.println("Admin level: " + currentAdmin.getAdminLevel());
         System.out.println("1. Manage lookup tables");
         System.out.println("2. View system reports");
+        System.out.println("3. Manage user accounts");
         System.out.println("================================");
     }
 
@@ -38,6 +39,10 @@ public class AdminView {
 
     public void manageLookup(String action, LookupTable entry) {
         controller.manageLookup(action, entry);
+    }
+
+    public void manageUser(User user) {
+        controller.manageUser(user);
     }
 
     public void displaySystemReport(String type) {

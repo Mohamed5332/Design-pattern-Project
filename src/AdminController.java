@@ -20,13 +20,14 @@ public class AdminController {
     public void generateSystemReport(String type) {
         if (type == null || type.trim().isEmpty())
             throw new IllegalArgumentException("Report type cannot be empty.");
+        String report = adminService.viewAdminReports(); // access is checked before anything is printed
         System.out.println("[" + type.trim() + "]");
-        System.out.println(adminService.viewAdminReports());
+        System.out.println(report);
     }
 
-    /** Read requests are routed through the controller, not directly from the view to the model. */
+    /** Read requests also go through the service, so the proxy checks them. */
     public List<LookupTable> readLookupEntries(String category) {
-        return LookupTable.readEntries(category);
+        return adminService.readLookupEntries(category);
     }
 
     public void manageUser(User user) {

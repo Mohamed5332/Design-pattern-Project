@@ -73,6 +73,18 @@ javac -encoding UTF-8 -d out src/*.java
 java -cp out MohamedGhoneemDemo
 ```
 
+## Graphical User Interface (Swing)
+`NonProfitGUI` is a desktop window for the whole system, with 7 tabs: **Users, Donations, Events, Volunteers, Beneficiaries, Notifications, Admin & Reports**. Every button goes through the same layers as `Main` (`UserView` -> `MainController` -> `NonProfitFacade` -> `ActionInvoker` -> `Command`, and `AdminController` -> `AdminServiceProxy` for admin actions). A console panel at the bottom shows what the patterns print (Observer updates, e-mail / SMS / social posts, saved SQL), and **Undo last action** undoes the last command.
+```bash
+javac -encoding UTF-8 -d out src/*.java
+
+# Windows (PowerShell / CMD)
+java -cp "out;lib/*" NonProfitGUI
+
+# Linux / macOS
+java -cp "out:lib/*" NonProfitGUI
+```
+
 ---
 
 # State + Observer — Event Management (Ticketing & Attendance)

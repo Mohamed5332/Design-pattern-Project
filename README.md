@@ -178,3 +178,22 @@ java -cp out MahmoudNashaatDemo
 javac -encoding UTF-8 -d out src/*.java
 java -cp out KareemYounisDemo
 ```
+
+---
+
+# Database Persistence (Embedded SQLite — Singleton)
+
+`DatabaseConnection` (Singleton) connects to an embedded SQLite database (`nonprofit.db`) initialized from `schema.sql` with 7 tables: `LookupTable`, `Users`, `donations`, `resource_distributions`, `events`, `event_registrations`, and `impact_evaluations`.
+
+## Running with Real SQLite Persistence
+```bash
+javac -encoding UTF-8 -d out src/*.java
+
+# Windows (PowerShell / CMD)
+java -cp "out;lib/*" Main
+
+# Linux / macOS
+java -cp "out:lib/*" Main
+```
+- When `lib/*` is on the classpath, every `INSERT`, `UPDATE`, and `DELETE` is persisted to `nonprofit.db` on disk.
+- If run without `lib/*` (e.g., `java -cp out Main`), `DatabaseConnection` automatically falls back to SQL console logging so all demos continue working without errors.

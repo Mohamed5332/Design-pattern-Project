@@ -8,7 +8,7 @@
  * undo() cancels the registration.
  */
 public class RegisterEventCommand implements Command {
-    private static int nextRegistrationId = 7001;
+    private static int nextRegistrationId = -1;
 
     private User user;
     private Event event;
@@ -22,9 +22,16 @@ public class RegisterEventCommand implements Command {
         this.event = event;
     }
 
+    private static synchronized int allocateRegistrationId() {
+        if (nextRegistrationId < 0) {
+            nextRegistrationId = DatabaseConnection.getInstance().getNextId("event_registrations", "id", 7001);
+        }
+        return nextRegistrationId++;
+    }
+
     @Override
     public void execute() {
-        int id = nextRegistrationId++;
+        int id = allocateRegistrationId();
         EventRegistration created = new EventRegistration(id, "TCK-" + id, user);
         event.addRegistration(created);
         registration = created;

@@ -46,10 +46,9 @@ public class ImpactEvaluation {
     public void recordEvaluation() {
         if (!recorded) {
             beneficiary.addEvaluation(this);
-            String sql = "INSERT INTO impact_evaluations (id, beneficiary_id, program_name, score, notes) "
-                    + "VALUES (" + evaluationId + ", " + beneficiary.getUserId()
-                    + ", '" + programName + "', " + impactScore + ", '" + notes + "')";
-            DatabaseConnection.getInstance().executeQuery(sql);
+            DatabaseConnection.getInstance().executePreparedUpdate(
+                    "INSERT INTO impact_evaluations (id, beneficiary_id, program_name, score, notes) VALUES (?, ?, ?, ?, ?)",
+                    evaluationId, beneficiary.getUserId(), programName, impactScore, notes);
             recorded = true;
         }
     }

@@ -5,11 +5,14 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -22,6 +25,7 @@ import java.util.regex.Pattern;
  */
 public class DatabaseConnection {
     private static final String DEFAULT_URL = "jdbc:sqlite:nonprofit.db";
+    private static final Pattern SAFE_IDENTIFIER = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]*$");
     private static final Pattern EVENT_STATE_UPDATE = Pattern.compile(
             "^UPDATE\\s+events\\s+SET\\s+state\\s*=\\s*'([^']*)'\\s+WHERE\\s+id\\s*=\\s*(\\d+)\\s*;?$",
             Pattern.CASE_INSENSITIVE);
@@ -178,14 +182,112 @@ public class DatabaseConnection {
     }
 
     /**
-     * Converts plain INSERT INTO into INSERT OR REPLACE INTO so repeated demo runs
-     * with fixed sample IDs update existing records cleanly instead of failing on PK conflicts.
+     * Executes a parameterized INSERT/UPDATE/DELETE using PreparedStatement, safely handling
+     * quotes, apostrophes (e.g., "Mona's family"), and preventing SQL injection.
+     */
+    public synchronized int executePreparedUpdate(String sql, Object... params) {
+        if (sql == null || sql.trim().isEmpty()) {
+            throw new IllegalArgumentException("SQL statement cannot be null or empty.");
+        }
+        String trimmed = sql.trim();
+
+        if (!connected || connection == null) {
+            System.out.println("   [DB Singleton] Executed Prepared SQL: " + trimmed
+                    + " | params=" + Arrays.toString(params));
+            return 0;
+        }
+
+        String executableSql = makeIdempotentInsert(trimmed);
+        try (PreparedStatement ps = connection.prepareStatement(executableSql)) {
+            bindParameters(ps, params);
+            int affected = ps.executeUpdate();
+            System.out.println("   [DB Singleton | SQLite] Persisted Prepared SQL (" + affected + " row(s)): "
+                    + trimmed + " | params=" + Arrays.toString(params));
+            return affected;
+        } catch (SQLException e) {
+            System.err.println("   [DB Singleton | SQLite ERROR] " + e.getMessage() + " | SQL: " + trimmed);
+            return 0;
+        }
+    }
+
+    /**
+     * Returns the next unused ID for a table by continuing after MAX(idColumn) in SQLite,
+     * or returns startId if the table is empty or running in log-only mode.
+     */
+    public synchronized int getNextId(String table, String idColumn, int startId) {
+        if (table == null || !SAFE_IDENTIFIER.matcher(table).matches()
+                || idColumn == null || !SAFE_IDENTIFIER.matcher(idColumn).matches()) {
+            throw new IllegalArgumentException("Invalid table or column identifier.");
+        }
+        if (!connected || connection == null) {
+            return startId;
+        }
+        String sql = "SELECT MAX(" + idColumn + ") FROM " + table;
+        try (Statement stmt = connection.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            if (rs.next()) {
+                int maxId = rs.getInt(1);
+                if (!rs.wasNull() && maxId >= startId) {
+                    return maxId + 1;
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("   [DB Singleton | SQLite ERROR] Could not compute next ID for "
+                    + table + ": " + e.getMessage());
+        }
+        return startId;
+    }
+
+    /**
+     * Reads active LookupTable entries directly from SQLite using a PreparedStatement,
+     * optionally filtered by category (pass null or empty string for all active entries).
+     */
+    public synchronized List<LookupTable> loadLookupEntries(String category) {
+        if (!connected || connection == null) {
+            return Collections.emptyList();
+        }
+        boolean hasCategory = category != null && !category.trim().isEmpty();
+        String sql = hasCategory
+                ? "SELECT lookupId, category, value FROM LookupTable WHERE isActive = 1 AND LOWER(category) = LOWER(?) ORDER BY lookupId"
+                : "SELECT lookupId, category, value FROM LookupTable WHERE isActive = 1 ORDER BY lookupId";
+        List<LookupTable> result = new ArrayList<>();
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            if (hasCategory) {
+                ps.setString(1, category.trim());
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(new LookupTable(
+                            rs.getInt("lookupId"),
+                            rs.getString("category"),
+                            rs.getString("value")));
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("   [DB Singleton | SQLite ERROR] Could not load LookupTable entries: "
+                    + e.getMessage());
+        }
+        return Collections.unmodifiableList(result);
+    }
+
+    /**
+     * Converts plain INSERT INTO into INSERT OR REPLACE INTO so fixed-ID demo rows
+     * update cleanly across repeated runs without failing on PK conflicts.
      */
     private static String makeIdempotentInsert(String sql) {
         if (sql.regionMatches(true, 0, "INSERT INTO ", 0, "INSERT INTO ".length())) {
             return "INSERT OR REPLACE INTO " + sql.substring("INSERT INTO ".length());
         }
         return sql;
+    }
+
+    private static void bindParameters(PreparedStatement ps, Object... params) throws SQLException {
+        if (params == null) {
+            return;
+        }
+        for (int i = 0; i < params.length; i++) {
+            ps.setObject(i + 1, params[i]);
+        }
     }
 
     /**
@@ -195,16 +297,25 @@ public class DatabaseConnection {
     private static int upsertMissingEventIfApplicable(Statement stmt, String sql) throws SQLException {
         Matcher matcher = EVENT_STATE_UPDATE.matcher(sql);
         if (matcher.matches()) {
-            String state = matcher.group(1).replace("'", "''");
+            String state = matcher.group(1);
             int id = Integer.parseInt(matcher.group(2));
-            return stmt.executeUpdate(
-                    "INSERT OR REPLACE INTO events (id, state) VALUES (" + id + ", '" + state + "')");
+            try (PreparedStatement ps = stmt.getConnection().prepareStatement(
+                    "INSERT OR REPLACE INTO events (id, state) VALUES (?, ?)")) {
+                ps.setInt(1, id);
+                ps.setString(2, state);
+                return ps.executeUpdate();
+            }
         }
         return 0;
     }
 
     /** Executes a SELECT query and returns formatted rows (empty list if in log-only mode). */
     public synchronized List<String> queryRows(String selectSql) {
+        return queryPreparedRows(selectSql);
+    }
+
+    /** Executes a parameterized SELECT query via PreparedStatement and returns formatted rows. */
+    public synchronized List<String> queryPreparedRows(String selectSql, Object... params) {
         if (selectSql == null || selectSql.trim().isEmpty()) {
             throw new IllegalArgumentException("SELECT query cannot be null or empty.");
         }
@@ -212,19 +323,21 @@ public class DatabaseConnection {
         if (!connected || connection == null) {
             return rows;
         }
-        try (Statement stmt = connection.createStatement();
-             ResultSet rs = stmt.executeQuery(selectSql.trim())) {
-            ResultSetMetaData meta = rs.getMetaData();
-            int cols = meta.getColumnCount();
-            while (rs.next()) {
-                StringBuilder row = new StringBuilder();
-                for (int i = 1; i <= cols; i++) {
-                    if (i > 1) {
-                        row.append(" | ");
+        try (PreparedStatement ps = connection.prepareStatement(selectSql.trim())) {
+            bindParameters(ps, params);
+            try (ResultSet rs = ps.executeQuery()) {
+                ResultSetMetaData meta = rs.getMetaData();
+                int cols = meta.getColumnCount();
+                while (rs.next()) {
+                    StringBuilder row = new StringBuilder();
+                    for (int i = 1; i <= cols; i++) {
+                        if (i > 1) {
+                            row.append(" | ");
+                        }
+                        row.append(meta.getColumnName(i)).append('=').append(rs.getObject(i));
                     }
-                    row.append(meta.getColumnName(i)).append('=').append(rs.getObject(i));
+                    rows.add(row.toString());
                 }
-                rows.add(row.toString());
             }
         } catch (SQLException e) {
             System.err.println("   [DB Singleton | SQLite ERROR] " + e.getMessage());

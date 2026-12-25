@@ -4,11 +4,14 @@
  * Design Pattern: Factory Method
  */
 public abstract class DonationFactory {
-    private static int nextId = 2001;
+    private static int nextId = -1;
 
     public abstract Donation createDonation(double amt, Donor donor);
 
     protected static synchronized int generateDonationId() {
+        if (nextId < 0) {
+            nextId = DatabaseConnection.getInstance().getNextId("donations", "id", 2001);
+        }
         return nextId++;
     }
 

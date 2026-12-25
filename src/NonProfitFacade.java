@@ -16,7 +16,7 @@
 public class NonProfitFacade {
     private ActionInvoker invoker;
     private NotificationService notificationService;
-    private int nextDistributionId = 1001;
+    private int nextDistributionId;
 
     public NonProfitFacade() {
         this(new NotificationService(new EmailStrategy("smtp.nonprofit-org.eg")));
@@ -28,6 +28,8 @@ public class NonProfitFacade {
         }
         this.invoker = new ActionInvoker();
         this.notificationService = notificationService;
+        this.nextDistributionId = DatabaseConnection.getInstance()
+                .getNextId("resource_distributions", "id", 1001);
     }
 
     public void processDonation(Donor donor, DonationFactory factory, double amt) {

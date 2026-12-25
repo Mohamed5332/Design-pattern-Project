@@ -61,7 +61,7 @@ public class MohamedMagdyDemo {
         System.out.println(">>> [3] Evaluating Program Impact on Beneficiaries...");
         ImpactEvaluation eval1 = new ImpactEvaluation(
                 501, "Family Nutrition & Education Program", 9,
-                "Children attending school regularly; nutrition significantly improved.", mona);
+                "Mona's family nutrition significantly improved; children attending school regularly.", mona);
         ImpactEvaluation eval2 = new ImpactEvaluation(
                 502, "Community Healthcare Outreach", 7,
                 "Initial pediatric checkup completed; follow-up scheduled next month.", mona);
@@ -104,6 +104,24 @@ public class MohamedMagdyDemo {
         notificationService.setStrategy(socialAdapter);
         notificationService.sendNotification(
                 mona, "Our Family Nutrition & Education Program reached a 9/10 impact score this month!");
+
+        // ------------------------------------------------------------------
+        // SCENARIO 6: SQLite Persistence Verification (Read-Back & Summary)
+        // ------------------------------------------------------------------
+        DatabaseConnection db = DatabaseConnection.getInstance();
+        if (db.isConnected()) {
+            System.out.println("\n>>> [6] Verifying Persisted SQLite Records (Read-Back)...");
+            System.out.println(db.getDatabaseSummary());
+            System.out.println("  Saved Impact Evaluations:");
+            for (String row : db.queryRows("SELECT id, program_name, score, notes FROM impact_evaluations")) {
+                System.out.println("    " + row);
+            }
+            List<LookupTable> savedLookups = LookupTable.loadFromDatabase(null);
+            System.out.println("  Loaded Active LookupTable Entries (" + savedLookups.size() + "):");
+            for (LookupTable entry : savedLookups) {
+                System.out.println("    " + entry);
+            }
+        }
 
         System.out.println("\n==================================================================");
         System.out.println("   ALL 9 CLASSES & BOTH DESIGN PATTERNS VERIFIED SUCCESSFULLY!");

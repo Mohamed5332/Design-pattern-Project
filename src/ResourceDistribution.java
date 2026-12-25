@@ -41,10 +41,10 @@ public class ResourceDistribution {
     public void recordDistribution() {
         beneficiary.addDistribution(this);
 
-        String sql = "INSERT INTO resource_distributions (id, beneficiary_id, resource_type, quantity, dist_date) "
-                + "VALUES (" + distributionId + ", " + beneficiary.getUserId()
-                + ", '" + resourceType + "', " + quantity + ", CURRENT_TIMESTAMP)";
-        DatabaseConnection.getInstance().executeQuery(sql);
+        DatabaseConnection.getInstance().executePreparedUpdate(
+                "INSERT INTO resource_distributions (id, beneficiary_id, resource_type, quantity, dist_date) "
+                        + "VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)",
+                distributionId, beneficiary.getUserId(), resourceType, quantity);
 
         System.out.println("[RESOURCE DISTRIBUTED] #" + distributionId
                 + " | Delivered " + quantity + "x '" + resourceType

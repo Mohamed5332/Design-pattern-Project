@@ -183,7 +183,11 @@ java -cp out KareemYounisDemo
 
 # Database Persistence (Embedded SQLite — Singleton)
 
-`DatabaseConnection` (Singleton) connects to an embedded SQLite database (`nonprofit.db`) initialized from `schema.sql` with 7 tables: `LookupTable`, `Users`, `donations`, `resource_distributions`, `events`, `event_registrations`, and `impact_evaluations`.
+`DatabaseConnection` (Singleton) connects to an embedded SQLite database (`nonprofit.db`, no server or password required) initialized automatically from `schema.sql` with 7 tables: `LookupTable`, `Users`, `donations` (including `status`), `resource_distributions`, `events`, `event_registrations`, and `impact_evaluations`.
+
+## Setup & Driver
+- **Schema script:** `schema.sql` in the project root defines all tables (`CREATE TABLE IF NOT EXISTS ...`).
+- **JDBC Driver:** `lib/sqlite-jdbc-3.47.1.0.jar` (plus `slf4j-api` and `slf4j-nop` in `lib/`) is bundled in the repository — no external installation or database password is needed.
 
 ## Running with Real SQLite Persistence
 ```bash
@@ -195,5 +199,7 @@ java -cp "out;lib/*" Main
 # Linux / macOS
 java -cp "out:lib/*" Main
 ```
-- When `lib/*` is on the classpath, every `INSERT`, `UPDATE`, and `DELETE` is persisted to `nonprofit.db` on disk.
-- If run without `lib/*` (e.g., `java -cp out Main`), `DatabaseConnection` automatically falls back to SQL console logging so all demos continue working without errors.
+- **Auto-continuing IDs:** `DonationFactory`, `RegisterEventCommand`, and `NonProfitFacade` query `DatabaseConnection.getInstance().getNextId(...)` so repeated runs continue from the highest saved ID in SQLite without duplicate-key collisions.
+- **SQL Escaping (`PreparedStatement`):** `DatabaseConnection.executePreparedUpdate(...)` and `queryPreparedRows(...)` use parameterized `PreparedStatement` queries (used in `ImpactEvaluation` and `ResourceDistribution` so text like `"Mona's family"` saves safely).
+- **Reading Data Back:** Use `LookupTable.loadFromDatabase(category)`, `DatabaseConnection.getInstance().loadLookupEntries(category)`, `queryRows(sql)`, or `getDatabaseSummary()` to load and verify persisted rows.
+- **Graceful Fallback:** If run without `lib/*` (e.g., `java -cp out Main`), `DatabaseConnection` automatically falls back to SQL console logging so all demos continue working without errors.

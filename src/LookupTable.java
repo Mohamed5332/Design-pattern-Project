@@ -55,6 +55,11 @@ public class LookupTable {
         }
     }
 
+    /** Loads active lookup entries directly from the SQLite database. */
+    public static List<LookupTable> loadFromDatabase(String cat) {
+        return DatabaseConnection.getInstance().loadLookupEntries(cat);
+    }
+
     public void updateEntry() {
         synchronized (entries) {
             if (!entries.contains(this) || !isActive)

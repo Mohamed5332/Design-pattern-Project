@@ -58,8 +58,14 @@ Request flow: `UserView` -> `MainController` -> `NonProfitFacade` -> `ActionInvo
 `Main` connects all the modules in one run: admin pages, donations, beneficiary support, the event with its volunteers, notifications, the volunteer list and the reports. It also shows refused requests, such as a non-admin user, a zero donation, a full event and a used ticket.
 ```bash
 javac -encoding UTF-8 -d out src/*.java
-java -cp out Main
+
+# Windows (PowerShell / CMD) — saves everything to nonprofit.db
+java -cp "out;lib/*" Main
+
+# Linux / macOS
+java -cp "out:lib/*" Main
 ```
+Running `java -cp out Main` (without `lib/*`) also works, but nothing is saved: `DatabaseConnection` only prints the SQL.
 
 ## Running the Demo
 ```bash

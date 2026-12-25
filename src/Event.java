@@ -48,6 +48,9 @@ public class Event implements Subject {
         this.registrations = new ArrayList<>();
         this.tasks = new ArrayList<>();
         this.observers = new ArrayList<>();
+        DatabaseConnection.getInstance().executePreparedUpdate(
+                "INSERT INTO events (id, title, event_type, location, capacity, state) VALUES (?, ?, ?, ?, ?, ?)",
+                eventId, this.title, eventType, location, capacity, state.toString());
     }
 
     // ---------- State Pattern ----------

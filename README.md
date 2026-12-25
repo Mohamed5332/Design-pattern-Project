@@ -221,3 +221,13 @@ java -cp "out:lib/*" Main
 - **SQL Escaping (`PreparedStatement`):** `DatabaseConnection.executePreparedUpdate(...)` and `queryPreparedRows(...)` use parameterized `PreparedStatement` queries (used in `ImpactEvaluation` and `ResourceDistribution` so text like `"Mona's family"` saves safely).
 - **Reading Data Back:** Use `LookupTable.loadFromDatabase(category)`, `DatabaseConnection.getInstance().loadLookupEntries(category)`, `queryRows(sql)`, or `getDatabaseSummary()` to load and verify persisted rows.
 - **Graceful Fallback:** If run without `lib/*` (e.g., `java -cp out Main`), `DatabaseConnection` automatically falls back to SQL console logging so all demos continue working without errors.
+
+---
+
+# Final Deliverables (Documentation)
+
+| File | Contents |
+|---|---|
+| `docs/NPO_Class_Diagram_Final.pdf` | Final UML class diagram (5 pages) — matches the code on `main`, including `Main`, `NonProfitGUI` and the database layer |
+| `docs/Team13_Final_Report.pdf` | Final report — requirements, architecture, class diagram, all 13 patterns, admin pages, core modules, database, GUI and test results |
+| `docs/diagram_source/` | Source of the class diagram (`pages.py`); run `build_diagram.sh` to regenerate the PDF |

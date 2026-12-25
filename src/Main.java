@@ -57,8 +57,10 @@ public class Main {
         section("1. Admin pages (MVC, Proxy, Singleton, CRUD lookup)");
         adminView.displayAdminPages();
 
-        LookupTable fundraiser = new LookupTable(1, "Event Type", "Fundraiser");
-        LookupTable workshop = new LookupTable(2, "Event Type", "Workshop");
+        // New IDs continue after the entries already saved in the database.
+        int firstId = LookupTable.nextLookupId();
+        LookupTable fundraiser = new LookupTable(firstId, "Event Type", "Fundraiser");
+        LookupTable workshop = new LookupTable(firstId + 1, "Event Type", "Workshop");
         adminView.manageLookup("CREATE", fundraiser);
         adminView.manageLookup("CREATE", workshop);
         fundraiser.setValue("Charity Fundraiser");
@@ -72,7 +74,7 @@ public class Main {
 
         // The proxy stops anyone who is not an admin.
         AdminController donorAccess = createAdminController(donor);
-        expectRefusal(() -> donorAccess.manageLookup("CREATE", new LookupTable(3, "Event Type", "Party")));
+        expectRefusal(() -> donorAccess.manageLookup("CREATE", new LookupTable(firstId + 2, "Event Type", "Party")));
     }
 
     /** MVC (user side), Facade, Command, Factory Method, Decorator, Observer. */

@@ -9,6 +9,7 @@ import java.util.List;
  */
 public class LookupTable {
     private static final List<LookupTable> entries = new ArrayList<>();
+    private static boolean loadedFromDatabase = false;
 
     private int lookupId;
     private String category;
@@ -30,10 +31,15 @@ public class LookupTable {
 
     public void createEntry() {
         synchronized (entries) {
+            ensureLoaded();
             for (LookupTable entry : entries) {
                 if (entry.lookupId == lookupId)
                     throw new IllegalStateException("Lookup ID already exists: " + lookupId);
             }
+            // Soft-deleted rows are not loaded into memory, so check the database for them too.
+            if (!DatabaseConnection.getInstance().queryPreparedRows(
+                    "SELECT lookupId FROM LookupTable WHERE lookupId = ?", lookupId).isEmpty())
+                throw new IllegalStateException("Lookup ID already exists: " + lookupId);
             applyPendingValue();
             entries.add(this);
         }
@@ -44,6 +50,7 @@ public class LookupTable {
 
     public static List<LookupTable> readEntries(String cat) {
         synchronized (entries) {
+            ensureLoaded();
             List<LookupTable> result = new ArrayList<>();
             for (LookupTable entry : entries) {
                 if (entry.isActive && (cat == null || cat.trim().isEmpty()
@@ -55,13 +62,39 @@ public class LookupTable {
         }
     }
 
-    /** Loads active lookup entries directly from the SQLite database. */
+    /** Active lookup entries saved in the database (the same objects readEntries returns). */
     public static List<LookupTable> loadFromDatabase(String cat) {
-        return DatabaseConnection.getInstance().loadLookupEntries(cat);
+        return readEntries(cat);
+    }
+
+    /** Next free lookup ID, continuing after the highest ID saved in the database. */
+    public static int nextLookupId() {
+        synchronized (entries) {
+            ensureLoaded();
+            int next = DatabaseConnection.getInstance().getNextId("LookupTable", "lookupId", 1);
+            for (LookupTable entry : entries) {
+                next = Math.max(next, entry.lookupId + 1);
+            }
+            return next;
+        }
+    }
+
+    /** Loads the saved active entries once, so they survive a restart. Call while holding the entries lock. */
+    private static void ensureLoaded() {
+        if (loadedFromDatabase) return;
+        loadedFromDatabase = true;
+        for (LookupTable saved : DatabaseConnection.getInstance().loadLookupEntries(null)) {
+            boolean alreadyInMemory = false;
+            for (LookupTable entry : entries) {
+                if (entry.lookupId == saved.lookupId) alreadyInMemory = true;
+            }
+            if (!alreadyInMemory) entries.add(saved);
+        }
     }
 
     public void updateEntry() {
         synchronized (entries) {
+            ensureLoaded();
             if (!entries.contains(this) || !isActive)
                 throw new IllegalStateException("Cannot update a lookup entry that is not active.");
             applyPendingValue();
@@ -74,6 +107,7 @@ public class LookupTable {
     /** Soft delete: the record remains stored but is no longer returned by readEntries. */
     public void deleteEntry() {
         synchronized (entries) {
+            ensureLoaded();
             if (!entries.contains(this) || !isActive)
                 throw new IllegalStateException("Lookup entry is already deleted or does not exist.");
             isActive = false;

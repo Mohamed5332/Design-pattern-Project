@@ -54,8 +54,12 @@ Request flow: `UserView` -> `MainController` -> `NonProfitFacade` -> `ActionInvo
    - `RegisterEventCommand` — registers a user for an event and subscribes them to updates (undo = cancel).
    - `AssignVolunteerCommand` — assigns a volunteer to a task (undo = restore the previous volunteer).
 
-## Placeholder classes for teammates
-`Donor`, `Volunteer`, `VolunteerTask`, `Donation`, `DonationFactory`, `OnlineDonation` and `OnlineDonationFactory` are minimal placeholders so the system compiles and runs now. Replace each file with the real implementation from its owner (keep the public methods used by the commands).
+## Running the Whole System
+`Main` connects all the modules in one run: admin pages, donations, beneficiary support, the event with its volunteers, notifications, the volunteer list and the reports. It also shows refused requests, such as a non-admin user, a zero donation, a full event and a used ticket.
+```bash
+javac -encoding UTF-8 -d out src/*.java
+java -cp out Main
+```
 
 ## Running the Demo
 ```bash
